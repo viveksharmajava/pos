@@ -13,6 +13,7 @@ export function computeTotals(
   cartDiscountPercent = 0,
   cartDiscountAmount = 0,
   currency = STORE_CONFIG.defaultCurrency,
+  giftCardApplied = 0,
 ): CartTotals {
   let subtotal = 0;
   let itemDiscounts = 0;
@@ -29,11 +30,14 @@ export function computeTotals(
   const cartPct = afterItems * (Math.max(0, cartDiscountPercent) / 100);
   const cartFixed = Math.max(0, cartDiscountAmount);
   const cartDiscount = Math.min(afterItems, cartPct + cartFixed);
-  const grandTotal = Math.max(0, afterItems - cartDiscount + tax);
+  const afterCart = Math.max(0, afterItems - cartDiscount + tax);
+  const gift = Math.min(afterCart, Math.max(0, giftCardApplied));
+  const grandTotal = Math.max(0, afterCart - gift);
   return {
     subtotal,
     itemDiscounts,
     cartDiscount,
+    giftCardApplied: gift,
     tax,
     grandTotal,
     currency,

@@ -8,6 +8,7 @@ import { ShoppingCart } from './components/shopping-cart';
 import { CustomerPanel } from './components/customer-panel';
 import { PaymentPanel } from './components/payment-panel';
 import { HoldResumePanel } from './components/hold-resume-panel';
+import { PromoPanel } from './components/promo-panel';
 import { useAuthStore } from '@/store/auth.store';
 import { usePosStore } from '@/store/pos.store';
 import { computeTotals } from '@/lib/cart-math';
@@ -20,6 +21,7 @@ export function PosPage() {
   const customer = usePosStore((s) => s.customer);
   const cartDiscountPercent = usePosStore((s) => s.cartDiscountPercent);
   const cartDiscountAmount = usePosStore((s) => s.cartDiscountAmount);
+  const giftCardApplied = usePosStore((s) => s.giftCardApplied);
   const setCartDiscount = usePosStore((s) => s.setCartDiscount);
   const clearCart = usePosStore((s) => s.clearCart);
   const holdSale = usePosStore((s) => s.holdSale);
@@ -32,8 +34,8 @@ export function PosPage() {
   const [lastOrderId, setLastOrderId] = useState('');
 
   const totals = useMemo(
-    () => computeTotals(lines, cartDiscountPercent, cartDiscountAmount),
-    [lines, cartDiscountPercent, cartDiscountAmount],
+    () => computeTotals(lines, cartDiscountPercent, cartDiscountAmount, undefined, giftCardApplied),
+    [lines, cartDiscountPercent, cartDiscountAmount, giftCardApplied],
   );
 
   useEffect(() => {
@@ -159,9 +161,14 @@ export function PosPage() {
             />
           </label>
 
+          <PromoPanel />
+
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'grid', gap: 6 }}>
             <Sum label="Subtotal" value={formatMoney(totals.subtotal, totals.currency)} />
             <Sum label="Discounts" value={`- ${formatMoney(totals.itemDiscounts + totals.cartDiscount, totals.currency)}`} />
+            {totals.giftCardApplied > 0 && (
+              <Sum label="Gift card" value={`- ${formatMoney(totals.giftCardApplied, totals.currency)}`} />
+            )}
             <Sum label="Tax" value={formatMoney(totals.tax, totals.currency)} />
             <Sum label="Grand total" value={formatMoney(totals.grandTotal, totals.currency)} strong />
           </div>

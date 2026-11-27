@@ -23,6 +23,9 @@ export async function createPosSale(input: {
     currencyUom: input.currency || STORE_CONFIG.defaultCurrency,
     orderName: input.note || `POS sale — ${STORE_CONFIG.terminalId}`,
     orderTypeId: 'SALES_ORDER',
+    statusId: 'ORDER_COMPLETED',
+    // POS does not validate/deduct Facility inventory at sale time.
+    skipInventory: true,
     customerEmail: input.customer?.email,
     items: input.lines.map((line) => ({
       productId: line.productId,

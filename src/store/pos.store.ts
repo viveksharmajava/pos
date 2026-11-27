@@ -14,6 +14,11 @@ interface PosState {
   customer: PosCustomer | null;
   cartDiscountPercent: number;
   cartDiscountAmount: number;
+  couponCode?: string;
+  giftCardCode?: string;
+  giftCardPin?: string;
+  giftCardBalance: number;
+  giftCardApplied: number;
   payments: PosPaymentLine[];
   cashReceived: number;
   heldSales: HeldSale[];
@@ -26,6 +31,10 @@ interface PosState {
   setSelectedLine: (lineId: string | null) => void;
   setCustomer: (customer: PosCustomer | null) => void;
   setCartDiscount: (percent: number, amount: number) => void;
+  setCoupon: (code: string, discountAmount: number) => void;
+  clearCoupon: () => void;
+  setGiftCard: (code: string, pin: string | undefined, balance: number, applied: number) => void;
+  clearGiftCard: () => void;
   setPayments: (payments: PosPaymentLine[]) => void;
   setCashReceived: (amount: number) => void;
   clearCart: () => void;
@@ -43,6 +52,11 @@ export const usePosStore = create<PosState>()(
       customer: null,
       cartDiscountPercent: 0,
       cartDiscountAmount: 0,
+      couponCode: undefined,
+      giftCardCode: undefined,
+      giftCardPin: undefined,
+      giftCardBalance: 0,
+      giftCardApplied: 0,
       payments: [],
       cashReceived: 0,
       heldSales: [],
@@ -92,7 +106,29 @@ export const usePosStore = create<PosState>()(
       setSelectedLine: (lineId) => set({ selectedLineId: lineId }),
       setCustomer: (customer) => set({ customer }),
       setCartDiscount: (percent, amount) =>
-        set({ cartDiscountPercent: percent, cartDiscountAmount: amount }),
+        set({ cartDiscountPercent: percent, cartDiscountAmount: amount, couponCode: undefined }),
+      setCoupon: (code, discountAmount) =>
+        set({
+          couponCode: code,
+          cartDiscountPercent: 0,
+          cartDiscountAmount: Math.max(0, discountAmount),
+        }),
+      clearCoupon: () =>
+        set({ couponCode: undefined, cartDiscountAmount: 0, cartDiscountPercent: 0 }),
+      setGiftCard: (code, pin, balance, applied) =>
+        set({
+          giftCardCode: code,
+          giftCardPin: pin,
+          giftCardBalance: balance,
+          giftCardApplied: applied,
+        }),
+      clearGiftCard: () =>
+        set({
+          giftCardCode: undefined,
+          giftCardPin: undefined,
+          giftCardBalance: 0,
+          giftCardApplied: 0,
+        }),
       setPayments: (payments) => set({ payments }),
       setCashReceived: (amount) => set({ cashReceived: amount }),
 
@@ -102,6 +138,11 @@ export const usePosStore = create<PosState>()(
           customer: null,
           cartDiscountPercent: 0,
           cartDiscountAmount: 0,
+          couponCode: undefined,
+          giftCardCode: undefined,
+          giftCardPin: undefined,
+          giftCardBalance: 0,
+          giftCardApplied: 0,
           payments: [],
           cashReceived: 0,
           selectedLineId: null,
@@ -125,6 +166,11 @@ export const usePosStore = create<PosState>()(
           customer: null,
           cartDiscountPercent: 0,
           cartDiscountAmount: 0,
+          couponCode: undefined,
+          giftCardCode: undefined,
+          giftCardPin: undefined,
+          giftCardBalance: 0,
+          giftCardApplied: 0,
           payments: [],
           cashReceived: 0,
           selectedLineId: null,
@@ -140,6 +186,11 @@ export const usePosStore = create<PosState>()(
           customer: held.customer,
           cartDiscountPercent: held.cartDiscountPercent,
           cartDiscountAmount: held.cartDiscountAmount,
+          couponCode: undefined,
+          giftCardCode: undefined,
+          giftCardPin: undefined,
+          giftCardBalance: 0,
+          giftCardApplied: 0,
           heldSales: state.heldSales.filter((h) => h.id !== id),
           payments: [],
           cashReceived: 0,

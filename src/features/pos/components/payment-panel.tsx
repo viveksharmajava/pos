@@ -5,6 +5,7 @@ import { usePosStore } from '@/store/pos.store';
 import { computeTotals } from '@/lib/cart-math';
 import { formatMoney } from '@/lib/utils';
 import { createPosSale } from '@/services/pos-sales';
+import { redeemGiftCard } from '@/services/pos-promo';
 import { useAuthStore } from '@/store/auth.store';
 import type { PosPaymentLine } from '@/types/pos';
 
@@ -22,6 +23,9 @@ export function PaymentPanel({
   const customer = usePosStore((s) => s.customer);
   const cartDiscountPercent = usePosStore((s) => s.cartDiscountPercent);
   const cartDiscountAmount = usePosStore((s) => s.cartDiscountAmount);
+  const giftCardCode = usePosStore((s) => s.giftCardCode);
+  const giftCardPin = usePosStore((s) => s.giftCardPin);
+  const giftCardApplied = usePosStore((s) => s.giftCardApplied);
   const cashReceived = usePosStore((s) => s.cashReceived);
   const setCashReceived = usePosStore((s) => s.setCashReceived);
   const clearCart = usePosStore((s) => s.clearCart);
@@ -31,8 +35,8 @@ export function PaymentPanel({
   const [error, setError] = useState('');
 
   const totals = useMemo(
-    () => computeTotals(lines, cartDiscountPercent, cartDiscountAmount),
-    [lines, cartDiscountPercent, cartDiscountAmount],
+    () => computeTotals(lines, cartDiscountPercent, cartDiscountAmount, undefined, giftCardApplied),
+    [lines, cartDiscountPercent, cartDiscountAmount, giftCardApplied],
   );
 
   const changeDue = Math.max(0, (cashReceived || 0) - totals.grandTotal);
@@ -42,20 +46,31 @@ export function PaymentPanel({
 
   async function submit() {
     if (lines.length === 0) return;
-    if (method === 'CASH' && (cashReceived || 0) < totals.grandTotal) {
+    if (totals.grandTotal > 0 && method === 'CASH' && (cashReceived || 0) < totals.grandTotal) {
       setError('Cash received is less than total payable');
       return;
     }
     setSubmitting(true);
     setError('');
     try {
-      const payments: PosPaymentLine[] = [
-        {
+      const payments: PosPaymentLine[] = [];
+      if (totals.giftCardApplied > 0) {
+        payments.push({
+          method: 'OTHER',
+          amount: totals.giftCardApplied,
+          reference: giftCardCode ? `GIFT:${giftCardCode}` : 'GIFT_CARD',
+        });
+      }
+      if (totals.grandTotal > 0) {
+        payments.push({
           method,
           amount: totals.grandTotal,
           reference: reference.trim() || undefined,
-        },
-      ];
+        });
+      } else if (payments.length === 0) {
+        payments.push({ method: 'OTHER', amount: 0, reference: 'ZERO' });
+      }
+
       const result = await createPosSale({
         authHeader,
         lines,
@@ -63,6 +78,21 @@ export function PaymentPanel({
         payments,
         currency: totals.currency,
       });
+
+      if (giftCardCode && totals.giftCardApplied > 0) {
+        const redeem = await redeemGiftCard(authHeader, {
+          code: giftCardCode,
+          pin: giftCardPin,
+          amount: totals.giftCardApplied,
+          orderId: result.orderId,
+          customerId: customer?.partyId,
+          idempotencyKey: `pos-${result.orderId}-gc`,
+        });
+        if (!redeem.success) {
+          throw new Error(redeem.message || 'Gift card redeem failed after sale');
+        }
+      }
+
       clearCart();
       onSuccess(result.orderId);
       onClose();
@@ -81,46 +111,54 @@ export function PaymentPanel({
           <Row label="Subtotal" value={formatMoney(totals.subtotal, totals.currency)} />
           <Row label="Item discounts" value={`- ${formatMoney(totals.itemDiscounts, totals.currency)}`} />
           <Row label="Cart discount" value={`- ${formatMoney(totals.cartDiscount, totals.currency)}`} />
+          {totals.giftCardApplied > 0 && (
+            <Row label="Gift card" value={`- ${formatMoney(totals.giftCardApplied, totals.currency)}`} />
+          )}
           <Row label="Tax" value={formatMoney(totals.tax, totals.currency)} />
           <Row label="Total payable" value={formatMoney(totals.grandTotal, totals.currency)} strong />
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-          {(['CASH', 'CARD', 'UPI', 'OTHER'] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMethod(m)} style={chip(method === m)}>
-              {m}
-            </button>
-          ))}
-        </div>
+        {totals.grandTotal > 0 && (
+          <>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+              {(['CASH', 'CARD', 'UPI', 'OTHER'] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setMethod(m)} style={chip(method === m)}>
+                  {m}
+                </button>
+              ))}
+            </div>
 
-        {method === 'CASH' && (
-          <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
-            <span style={{ color: 'var(--muted)', fontSize: 12 }}>Cash received</span>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={cashReceived || ''}
-              onChange={(e) => setCashReceived(Number(e.target.value) || 0)}
-              style={input}
-            />
-            <span style={{ fontSize: 13 }}>
-              Change due: <strong>{formatMoney(changeDue, totals.currency)}</strong>
-              {balanceDue > 0 && (
-                <>
-                  {' '}
-                  · Balance: <strong style={{ color: 'var(--warn)' }}>{formatMoney(balanceDue, totals.currency)}</strong>
-                </>
-              )}
-            </span>
-          </label>
-        )}
+            {method === 'CASH' && (
+              <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+                <span style={{ color: 'var(--muted)', fontSize: 12 }}>Cash received</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={cashReceived || ''}
+                  onChange={(e) => setCashReceived(Number(e.target.value) || 0)}
+                  style={input}
+                />
+                <span style={{ fontSize: 13 }}>
+                  Change due: <strong>{formatMoney(changeDue, totals.currency)}</strong>
+                  {balanceDue > 0 && (
+                    <>
+                      {' '}
+                      · Balance:{' '}
+                      <strong style={{ color: 'var(--warn)' }}>{formatMoney(balanceDue, totals.currency)}</strong>
+                    </>
+                  )}
+                </span>
+              </label>
+            )}
 
-        {method !== 'CASH' && (
-          <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
-            <span style={{ color: 'var(--muted)', fontSize: 12 }}>Reference / UTR</span>
-            <input value={reference} onChange={(e) => setReference(e.target.value)} style={input} />
-          </label>
+            {method !== 'CASH' && (
+              <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+                <span style={{ color: 'var(--muted)', fontSize: 12 }}>Reference / UTR</span>
+                <input value={reference} onChange={(e) => setReference(e.target.value)} style={input} />
+              </label>
+            )}
+          </>
         )}
 
         {error && <div style={{ color: 'var(--danger)', marginBottom: 8 }}>{error}</div>}

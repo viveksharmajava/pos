@@ -60,7 +60,9 @@ export interface CartTotals {
   subtotal: number;
   itemDiscounts: number;
   cartDiscount: number;
+  giftCardApplied: number;
   tax: number;
+  /** Amount still due after discounts and gift card credit. */
   grandTotal: number;
   currency: string;
 }
