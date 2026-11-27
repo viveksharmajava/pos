@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Local / VPC deploy variant (same layout as ecart root Dockerfile).
+# Local /   VPC deploy variant (same layout as ecart root Dockerfile).
 # CI uses .github/Dockerfile (Cloud Run production URLs).
 
 FROM node:20-alpine AS deps
