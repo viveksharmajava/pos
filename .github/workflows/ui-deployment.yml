@@ -1,0 +1,33 @@
+name: Deploy UI to GCP
+
+on:
+  push:
+    branches:
+      - main # Change this if your default branch is master
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Pull down the source code from GitHub
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 2. Log in securely to GCP using your saved Service Account JSON Key
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # 3. Configure Docker to safely talk to your specific Artifact Registry region
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker asia-south1-docker.pkg.dev
+
+      # 4. Build the Next.js POS container image and upload it to Google Cloud.
+      #    Dockerfile defaults bake production Cloud Run backend URLs into rewrites + runtime env.
+      - name: Build and Push Docker Image
+        run: |
+          docker build -f .github/Dockerfile -t asia-south1-docker.pkg.dev/project-e351ea0a-f825-4e53-b5f/ecommerce-apps/pos-ui:latest .
+          docker push asia-south1-docker.pkg.dev/project-e351ea0a-f825-4e53-b5f/ecommerce-apps/pos-ui:latest
