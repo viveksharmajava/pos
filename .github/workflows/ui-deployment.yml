@@ -26,8 +26,8 @@ jobs:
           gcloud auth configure-docker asia-south1-docker.pkg.dev
 
       # 4. Build the Next.js POS container image and upload it to Google Cloud.
-      #    Dockerfile defaults bake production Cloud Run backend URLs into rewrites + runtime env.
+      #    Same as ecart: root Dockerfile bakes VPC internal backends (10.160.0.2).
       - name: Build and Push Docker Image
         run: |
-          docker build -f .github/Dockerfile -t asia-south1-docker.pkg.dev/project-e351ea0a-f825-4e53-b5f/ecommerce-apps/pos-ui:latest .
+          docker build -t asia-south1-docker.pkg.dev/project-e351ea0a-f825-4e53-b5f/ecommerce-apps/pos-ui:latest .
           docker push asia-south1-docker.pkg.dev/project-e351ea0a-f825-4e53-b5f/ecommerce-apps/pos-ui:latest
