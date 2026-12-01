@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# Local / VPC deploy variant (same layout as ecart root Dockerfile).
-# CI uses .github/Dockerfile (Cloud Run production URLs).
+# Production Cloud Run defaults (same hosts as ecart/.env.production).
+# Override with --build-arg for VPC/private IPs (e.g. http://10.160.0.2:8082).
+# CI also builds via .github/Dockerfile (same URL defaults).
 
 FROM node:20-alpine AS deps
 WORKDIR /app
@@ -12,21 +13,21 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-ARG NEXT_PUBLIC_APP_URL=http://localhost:3001
+ARG NEXT_PUBLIC_APP_URL=https://pos-ui-1089274910156.asia-southeast1.run.app
 ARG NEXT_PUBLIC_PRODUCT_STORE_ID=OFBIZ_STORE
 ARG NEXT_PUBLIC_STORE_NAME=PlayPro POS
 ARG NEXT_PUBLIC_DEFAULT_CURRENCY=INR
 ARG NEXT_PUBLIC_POS_TERMINAL_ID=REG-1
-ARG CATALOG_PROXY_TARGET=http://10.160.0.2:8085
-ARG PRICING_PROXY_TARGET=http://10.160.0.2:8081
-ARG PARTY_PROXY_TARGET=http://10.160.0.2:8082
-ARG ORDERS_PROXY_TARGET=http://10.160.0.2:8083
-ARG FACILITY_PROXY_TARGET=http://10.160.0.2:8084
-ARG CATALOG_API_BASE=http://10.160.0.2:8085
-ARG PRICING_API_BASE=http://10.160.0.2:8081
-ARG PARTY_API_BASE=http://10.160.0.2:8082
-ARG ORDERS_API_BASE=http://10.160.0.2:8083
-ARG FACILITY_API_BASE=http://10.160.0.2:8084
+ARG CATALOG_PROXY_TARGET=https://catalog-service-1089274910156.asia-southeast1.run.app
+ARG PRICING_PROXY_TARGET=https://pricing-1089274910156.asia-southeast1.run.app
+ARG PARTY_PROXY_TARGET=https://party-service-1089274910156.asia-southeast1.run.app
+ARG ORDERS_PROXY_TARGET=https://orders-service-1089274910156.asia-southeast1.run.app
+ARG FACILITY_PROXY_TARGET=https://facility-service-1089274910156.asia-southeast1.run.app
+ARG CATALOG_API_BASE=https://catalog-service-1089274910156.asia-southeast1.run.app
+ARG PRICING_API_BASE=https://pricing-1089274910156.asia-southeast1.run.app
+ARG PARTY_API_BASE=https://party-service-1089274910156.asia-southeast1.run.app
+ARG ORDERS_API_BASE=https://orders-service-1089274910156.asia-southeast1.run.app
+ARG FACILITY_API_BASE=https://facility-service-1089274910156.asia-southeast1.run.app
 
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_PRODUCT_STORE_ID=$NEXT_PUBLIC_PRODUCT_STORE_ID \
@@ -53,16 +54,16 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=8080 \
     HOSTNAME=0.0.0.0 \
-    CATALOG_API_BASE=http://10.160.0.2:8085 \
-    PRICING_API_BASE=http://10.160.0.2:8081 \
-    PARTY_API_BASE=http://10.160.0.2:8082 \
-    ORDERS_API_BASE=http://10.160.0.2:8083 \
-    FACILITY_API_BASE=http://10.160.0.2:8084 \
-    CATALOG_PROXY_TARGET=http://10.160.0.2:8085 \
-    PRICING_PROXY_TARGET=http://10.160.0.2:8081 \
-    PARTY_PROXY_TARGET=http://10.160.0.2:8082 \
-    ORDERS_PROXY_TARGET=http://10.160.0.2:8083 \
-    FACILITY_PROXY_TARGET=http://10.160.0.2:8084
+    CATALOG_API_BASE=https://catalog-service-1089274910156.asia-southeast1.run.app \
+    PRICING_API_BASE=https://pricing-1089274910156.asia-southeast1.run.app \
+    PARTY_API_BASE=https://party-service-1089274910156.asia-southeast1.run.app \
+    ORDERS_API_BASE=https://orders-service-1089274910156.asia-southeast1.run.app \
+    FACILITY_API_BASE=https://facility-service-1089274910156.asia-southeast1.run.app \
+    CATALOG_PROXY_TARGET=https://catalog-service-1089274910156.asia-southeast1.run.app \
+    PRICING_PROXY_TARGET=https://pricing-1089274910156.asia-southeast1.run.app \
+    PARTY_PROXY_TARGET=https://party-service-1089274910156.asia-southeast1.run.app \
+    ORDERS_PROXY_TARGET=https://orders-service-1089274910156.asia-southeast1.run.app \
+    FACILITY_PROXY_TARGET=https://facility-service-1089274910156.asia-southeast1.run.app
 
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs

@@ -1,6 +1,13 @@
 node_modules
 .next
 .git
-.env*.local
+.gitignore
+Dockerfile
+.dockerignore
+README.md
+.env
+.env.*
+!.env.example
+!.env.production
 *.md
 npm-debug.log*
